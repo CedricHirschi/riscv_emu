@@ -13,13 +13,12 @@ bool memory_init(memory_t *mem)
     }
     mem->ram_size = MEMORY_RAM_SIZE;
 
-    mem->devices = (memory_device_t *)calloc(0, sizeof(memory_device_t));
+    mem->devices = NULL;
     mem->n_devices = 0;
 
     mem->rom = (uint8_t *)calloc(MEMORY_ROM_SIZE, 1);
     if (!mem->rom) {
         free(mem->ram);
-        free(mem->devices);
         return false;
     }
     mem->rom_size = MEMORY_ROM_SIZE;
