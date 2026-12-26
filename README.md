@@ -14,6 +14,7 @@ A simple RISC-V (RV32IM) ELF emulator written in C.
   | RAM    | `0x80000000` | 512 MiB | read + write (`.data`, `.bss`, stack)   |
 - RV32IM instruction decoding and execution with a pre-decoded instruction cache (`cpu.c`, `instruction.c`)
 - Cycle estimate modelled on CVE2/Ibex (fast multiplier, 1-cycle memory), readable by the guest through `mcycle`/`cycle`
+- Machine timer (`mtime`/`mtimecmp` at `0x10002000`, counting CPU cycles), timer interrupt and `wfi`
 - Basic syscall support (`write` = 64, `exit` = 93) (`syscall.c`)
 - Sample freestanding RISC-V program (`program/`) and unit tests (`tests/`)
 

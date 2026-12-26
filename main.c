@@ -8,6 +8,7 @@
 
 #include "device_uart.h"
 #include "device_exit.h"
+#include "device_timer.h"
 
 #define MAX_ITER 1000000000
 
@@ -53,6 +54,17 @@ int main(int argc, char *argv[])
         return 1;
     }
 
+    cpu_t cpu;
+    timer_state_t timer_state = {.cycles = &cpu.cycles};
+    memory_device_t timer_dev = device_timer_init(TIMER_BASE, &timer_state);
+    if (!memory_add_device(&mem, &timer_dev))
+    {
+        fprintf(stderr, "Failed to add TIMER device\n");
+        memory_free(&mem);
+        fclose(file);
+        return 1;
+    }
+
     uint32_t entry;
     if (!elf_read(file, &mem, &entry))
     {
@@ -64,7 +76,6 @@ int main(int argc, char *argv[])
 
     fclose(file);
 
-    cpu_t cpu;
     if (!cpu_init(&cpu, &mem, entry))
     {
         fprintf(stderr, "Failed to allocate CPU\n");

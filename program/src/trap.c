@@ -4,6 +4,12 @@
 
 #define EXIT ((volatile exit_regs_t *)EXIT_BASE)
 
+// Programs that enable the timer interrupt override this; the handler has to move mtimecmp forward
+__attribute__((weak)) void timer_handler(void)
+{
+    __asm__ volatile("csrc mie, %0" ::"r"(1 << 7));
+}
+
 __attribute__((interrupt("machine"), aligned(4))) void trap_handler(void)
 {
     uint32_t cause, epc, tval;
@@ -11,6 +17,11 @@ __attribute__((interrupt("machine"), aligned(4))) void trap_handler(void)
     __asm__ volatile("csrr %0, mepc" : "=r"(epc));
     __asm__ volatile("csrr %0, mtval" : "=r"(tval));
 
+    if (cause == 0x80000007u)
+    {
+        timer_handler();
+        return;
+    }
     if (cause == 3)
     { // EBREAK: report and continue after it
         printf("breakpoint at 0x%x\n", epc);

@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "cpu.h"
+#include "device_timer.h"
 
 // Encoders written from the spec, independent of instruction.h
 #define R(f7, f3, rd, rs1, rs2) ((uint32_t)(f7) << 25 | (rs2) << 20 | (rs1) << 15 | (f3) << 12 | (rd) << 7 | 0x33)
@@ -25,6 +26,7 @@ static cpu_t cpu;
 static void reset(uint32_t pc, uint32_t word)
 {
     free(cpu.icache);
+    mem.next_tick = 0; // the new CPU has not seen the devices yet
     memset(mem.rom, 0, 256);
     memset(mem.ram, 0, 256);
     uint8_t *p = memory_ptr(&mem, pc, 4, MEMORY_LOCATION_ROM); // ROM is written like the loader does, not via stores
@@ -484,6 +486,67 @@ void test_cycles()
     assert(cpu.cycles == 2);
 }
 
+#define WFI 0x10500073u
+#define NOP I(0x13, 0, 0, 0, 0)
+#define TIMER(reg) (TIMER_BASE + offsetof(timer_regs_t, reg))
+
+// Adds a device to mem, so it has to run after the tests that expect an empty MMIO region
+void test_timer_interrupt()
+{
+    static timer_state_t timer = {.cycles = &cpu.cycles};
+    memory_device_t dev = device_timer_init(TIMER_BASE, &timer);
+    assert(memory_add_device(&mem, &dev));
+
+    reset(0, NOP);
+    cpu.csr.mtvec = HANDLER;
+    cpu.csr.mstatus = 0x8;
+    cpu.csr.mie = 0x80;
+    assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4); // mtimecmp starts at its maximum: never fires
+
+    assert(memory_write_word(&mem, TIMER(mtimecmp), 100));
+    assert(memory_write_word(&mem, TIMER(mtimecmph), 0));
+    memcpy(mem.rom + HANDLER, &(uint32_t){NOP}, 4);
+    cpu.cycles = 100;
+    assert(cpu_step(&cpu, &mem) == STEP_OK);
+    assert(cpu.csr.mcause == 0x80000007u && cpu.csr.mepc == 4); // taken before the instruction at pc
+    assert(cpu.csr.mstatus == 0x80 && cpu.csr.mip == 0x80);
+    assert(cpu.pc == HANDLER + 4 && cpu.cycles == 103); // entry (2) plus the handler's first instruction
+
+    uint32_t now = 0;
+    assert(memory_read_word(&mem, TIMER(mtime), &now) && now == cpu.cycles); // mtime is the cycle counter
+    assert(!memory_write_word(&mem, TIMER(mtime), 0));                       // read-only
+
+    // Masked by mstatus.MIE or by mie: pending but not taken
+    for (int i = 0; i < 2; i++)
+    {
+        reset(0, NOP);
+        cpu.csr.mtvec = HANDLER;
+        cpu.csr.mstatus = i ? 0x8 : 0;
+        cpu.csr.mie = i ? 0 : 0x80;
+        cpu.cycles = 200;
+        assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4 && cpu.csr.mip == 0x80);
+    }
+
+    // WFI sleeps until the timer is pending and enabled, then resumes after itself
+    for (int mie_bit = 0; mie_bit <= 8; mie_bit += 8)
+    {
+        reset(0, WFI);
+        memcpy(mem.rom + 4, &(uint32_t){NOP}, 4);
+        memcpy(mem.rom + HANDLER, &(uint32_t){NOP}, 4);
+        cpu.csr.mtvec = HANDLER;
+        cpu.csr.mstatus = mie_bit;
+        cpu.csr.mie = 0x80;
+        assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4);
+        while (cpu.cycles < 100)
+            assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4);
+        assert(cpu_step(&cpu, &mem) == STEP_OK);
+        if (mie_bit) // interrupts on: into the handler, returning behind the WFI
+            assert(cpu.pc == HANDLER + 4 && cpu.csr.mepc == 4);
+        else // interrupts off: just wakes up and carries on
+            assert(cpu.pc == 8);
+    }
+}
+
 int main()
 {
     assert(memory_init(&mem));
@@ -504,6 +567,7 @@ int main()
     test_mret();
     test_trap_round_trip();
     test_cycles();
+    test_timer_interrupt();
     free(cpu.icache);
     memory_free(&mem);
     return 0;

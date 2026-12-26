@@ -25,6 +25,8 @@ run: all emulator programs
 	@echo "> Running test_trap_program.sh..."
 	@./test_trap_program.sh $(EMU) $(ELFS)/trap_test.elf
 	@echo "> Finished test_trap_program.sh"
+	@echo "> Running timer_test.elf..."
+	@$(EMU) $(ELFS)/timer_test.elf | grep '^3 ticks$$'
 
 $(OUT)/%: %.c $(LIB)
 	@mkdir -p $(@D)
