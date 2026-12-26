@@ -80,6 +80,7 @@ typedef enum
     INS_ECALL,
     INS_EBREAK,
     INS_MRET,
+    INS_WFI,
     INS_CSRRW,
     INS_CSRRS,
     INS_CSRRC,

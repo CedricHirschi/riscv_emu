@@ -95,6 +95,19 @@ typedef struct memory_device
     bool (*write)(struct memory_device *dev, uint32_t off, uint32_t len, uint32_t val);
 
     void *state; ///< Device-private data, passed through unchanged.
+
+    /**
+     * @brief Lets a device act on its own. NULL if it never does.
+     *
+     * Called before the first instruction, after any device store, and once the cycle it asked for is reached.
+     *
+     * @param dev The device being ticked.
+     * @param cycles Current CPU cycle count.
+     * @param next Lower this to the cycle at which the device wants to be called again.
+     *
+     * @return The mip bits of the interrupts the device is requesting right now.
+     */
+    uint32_t (*tick)(struct memory_device *dev, uint64_t cycles, uint64_t *next);
 } memory_device_t;
 
 /**
@@ -109,6 +122,8 @@ typedef struct
     uint32_t ram_size;
     memory_device_t *devices;
     size_t n_devices;
+    uint64_t next_tick; ///< Cycle at which the devices need ticking again
+    uint32_t irqs;      ///< mip bits from the last tick
 } memory_t;
 
 /**
@@ -313,5 +328,14 @@ static inline bool memory_write_word(memory_t *mem, uint32_t addr, uint32_t valu
     }
     return memory_write(mem, addr, &value, 4);
 }
+
+/**
+ * @brief Ticks all devices, updating irqs and next_tick.
+ *
+ * @param mem Pointer to guest memory.
+ * @param cycles Current CPU cycle count.
+ *
+ */
+void memory_tick(memory_t *mem, uint64_t cycles);
 
 #endif // __MEMORY_H__

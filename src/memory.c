@@ -15,6 +15,8 @@ bool memory_init(memory_t *mem)
 
     mem->devices = NULL;
     mem->n_devices = 0;
+    mem->next_tick = 0;
+    mem->irqs = 0;
 
     mem->rom = (uint8_t *)calloc(MEMORY_ROM_SIZE, 1);
     if (!mem->rom)
@@ -36,6 +38,7 @@ bool memory_add_device(memory_t *mem, const memory_device_t *dev)
     }
     devices[mem->n_devices++] = *dev;
     mem->devices = devices;
+    mem->next_tick = 0;
     return true;
 }
 
@@ -157,5 +160,21 @@ bool memory_write(memory_t *mem, uint32_t addr, const void *value, uint32_t len)
     memory_device_t *d = len <= 4 ? find_device(mem, addr, len) : NULL;
     uint32_t v = 0;
     memcpy(&v, value, len);
-    return d && d->write && d->write(d, addr - d->base, len, v);
+    if (!d || !d->write)
+        return false;
+    // shortcut: only stores re-tick; a device whose load changes its interrupt needs the same here
+    mem->next_tick = 0;
+    return d->write(d, addr - d->base, len, v);
+}
+
+void memory_tick(memory_t *mem, uint64_t cycles)
+{
+    mem->next_tick = UINT64_MAX;
+    mem->irqs = 0;
+    for (size_t i = 0; i < mem->n_devices; i++)
+    {
+        memory_device_t *d = &mem->devices[i];
+        if (d->tick)
+            mem->irqs |= d->tick(d, cycles, &mem->next_tick);
+    }
 }

@@ -60,6 +60,28 @@ static step_t cpu_trap(cpu_t *cpu, uint32_t cause, uint32_t tval)
     return STEP_OK;
 }
 
+// Sleep and interrupt entry, kept out of line because it is rare and cpu_step is hot
+static __attribute__((noinline)) step_t cpu_interrupt(cpu_t *cpu)
+{
+    uint32_t pending = cpu->csr.mip & cpu->csr.mie;
+
+    if (cpu->waiting)
+    {
+        if (!pending)
+        { // shortcut: one step per idle cycle; jump to mem->next_tick if sleeping gets slow
+            cpu->cycles++;
+            return STEP_OK;
+        }
+        cpu->waiting = false; // wakes even with mstatus.MIE off, as the spec says
+    }
+
+    if (!pending || !(cpu->csr.mstatus & 0x8))
+        return STEP_OK;
+
+    cpu->cycles++; // highest bit first; the handler's first instruction runs in this same step
+    return cpu_trap(cpu, 0x80000000u | (31 - __builtin_clz(pending)), 0);
+}
+
 static bool cpu_csr_read(const cpu_t *cpu, uint32_t num, uint32_t *v)
 {
     switch (num)
@@ -140,6 +162,18 @@ static bool cpu_csr_write(cpu_t *cpu, uint32_t num, uint32_t v)
 step_t cpu_step(cpu_t *cpu, memory_t *mem)
 {
     uint32_t *x = cpu->regs.arr;
+    if (cpu->cycles >= mem->next_tick)
+    {
+        memory_tick(mem, cpu->cycles);
+        cpu->csr.mip = mem->irqs;
+    }
+    if (cpu->waiting || (cpu->csr.mip & cpu->csr.mie))
+    {
+        step_t r = cpu_interrupt(cpu);
+        if (r != STEP_OK || cpu->waiting)
+            return r;
+    }
+
     uint32_t pc = cpu->pc;
 
     if (pc & 3)
@@ -399,6 +433,10 @@ step_t cpu_step(cpu_t *cpu, memory_t *mem)
         x[d->rd] = old;
     }
     break;
+
+    case INS_WFI:
+        cpu->waiting = true;
+        break;
 
     case INS_MRET:
     {

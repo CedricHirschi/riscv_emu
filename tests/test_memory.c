@@ -183,11 +183,11 @@ static bool reject_write(memory_device_t *dev, uint32_t off, uint32_t len, uint3
 static void test_devices(void)
 {
     static fake_t fake;
-    memory_device_t d = {DEV, 16, fake_read, fake_write, &fake};
+    memory_device_t d = {DEV, 16, fake_read, fake_write, &fake, NULL};
     assert(memory_add_device(&mem, &d));
     d.base = 0; // memory keeps its own copy
-    assert(memory_add_device(&mem, &(memory_device_t){RO, 4, fake_read, NULL, &fake}));
-    assert(memory_add_device(&mem, &(memory_device_t){BAD, 4, reject_read, reject_write, NULL}));
+    assert(memory_add_device(&mem, &(memory_device_t){RO, 4, fake_read, NULL, &fake, NULL}));
+    assert(memory_add_device(&mem, &(memory_device_t){BAD, 4, reject_read, reject_write, NULL, NULL}));
     assert(mem.n_devices == 3);
 
     // Writes arrive as zero-extended register values with offset and width

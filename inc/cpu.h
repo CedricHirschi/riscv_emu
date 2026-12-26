@@ -38,6 +38,7 @@ typedef struct
     uint32_t pc;
     inst_decoded_t *icache;
     uint64_t cycles;
+    bool waiting; // asleep in WFI
 
     struct
     {
@@ -47,7 +48,7 @@ typedef struct
         uint32_t mcause;   // bit 31 = interrupt, rest = cause code
         uint32_t mtval;    // faulting address or instruction word
         uint32_t mscratch; // free for the handler, used to save a register on entry
-        uint32_t mie, mip; // interrupt enable/pending, only needed once interrupts exist
+        uint32_t mie, mip; // interrupt enable/pending; mip follows the devices
     } csr;
 } cpu_t;
 

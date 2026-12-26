@@ -163,6 +163,8 @@ inst_decoded_t inst_decode(uint32_t word)
                 d.op = INS_EBREAK;
             else if (d.imm == 0x302)
                 d.op = INS_MRET;
+            else if (d.imm == 0x105)
+                d.op = INS_WFI;
         }
         break;
     default:
