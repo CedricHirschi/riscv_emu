@@ -37,6 +37,7 @@ typedef struct
     register_file_t regs;
     uint32_t pc;
     inst_decoded_t *icache;
+    uint64_t cycles;
 
     struct
     {

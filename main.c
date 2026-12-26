@@ -1,3 +1,4 @@
+#include <inttypes.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -106,8 +107,8 @@ int main(int argc, char *argv[])
     }
     double elapsed = (double)(end_time - start_time) / CLOCKS_PER_SEC;
     printf(">   Time:       %.2f ms\n", elapsed * 1000);
-    printf(">   Iterations: %zu\n", i);
-    printf(">   Speed:      %.2f MHz\n", i / elapsed / 1000000);
+    printf(">   Cycles:     %" PRIu64 " (CPI %.2f)\n", cpu.cycles, (double)cpu.cycles / i);
+    printf(">   Speed:      %.2f MHz (emulated cycles per host second)\n", cpu.cycles / elapsed / 1000000);
 
     int exit_code = exit_state.code & 0xFF; // truncate exit code to 8 bits like a POSIX process
     memory_free(&mem);

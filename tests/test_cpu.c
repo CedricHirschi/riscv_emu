@@ -445,6 +445,45 @@ void test_trap_round_trip()
     assert(cpu.csr.mstatus == 0x88); // MIE back on
 }
 
+// Cycles taken by one instruction with x1=a, x2=b
+static uint64_t cost(uint32_t word, uint32_t a, uint32_t b)
+{
+    reset(16, word);
+    cpu.regs.arr[1] = a;
+    cpu.regs.arr[2] = b;
+    assert(cpu_step(&cpu, &mem) == STEP_OK);
+    return cpu.cycles;
+}
+
+void test_cycles()
+{
+    assert(cost(R(0x00, 0, 3, 1, 2), 1, 2) == 1);   // ADD
+    assert(cost(I(0x03, 2, 3, 1, 0), RAM, 0) == 2); // LW
+    assert(cost(S(2, 1, 2, 0), RAM, 0) == 2);       // SW
+    assert(cost(R(1, 0, 3, 1, 2), 3, 4) == 3);      // MUL
+    assert(cost(R(1, 1, 3, 1, 2), 3, 4) == 4);      // MULH
+    assert(cost(R(1, 4, 3, 1, 2), 8, 2) == 37);     // DIV
+    assert(cost(B(0, 1, 2, 8), 1, 2) == 1);         // BEQ not taken
+    assert(cost(B(0, 1, 2, 8), 1, 1) == 3);         // BEQ taken
+    assert(cost(J(3, 8), 0, 0) == 2);               // JAL
+    assert(cost(I(0x67, 0, 3, 1, 0), 32, 0) == 2);  // JALR
+    assert(cost(0x30200073, 0, 0) == 2);            // MRET
+
+    // mcycle/cycle and their high halves read the counter, including the reading instruction
+    const uint32_t csr[] = {0xB00, 0xC00, 0xB80, 0xC80};
+    for (int i = 0; i < 4; i++)
+    {
+        reset(0, SYS(2, 3, 0, csr[i])); // csrr x3, csr
+        cpu.cycles = 0x200000005ull;
+        assert(cpu_step(&cpu, &mem) == STEP_OK);
+        assert(cpu.regs.arr[3] == (i < 2 ? 6u : 2u));
+    }
+
+    arm(0, 0x00100073); // EBREAK into a handler costs like a jump
+    assert(cpu_step(&cpu, &mem) == STEP_OK);
+    assert(cpu.cycles == 2);
+}
+
 int main()
 {
     assert(memory_init(&mem));
@@ -464,6 +503,7 @@ int main()
     test_fetch_traps();
     test_mret();
     test_trap_round_trip();
+    test_cycles();
     free(cpu.icache);
     memory_free(&mem);
     return 0;

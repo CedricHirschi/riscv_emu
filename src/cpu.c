@@ -5,14 +5,35 @@
 
 #include "syscall.h"
 
-#define JUMP(t)                                               \
+#define JUMP(t, penalty)                                      \
     do                                                        \
     {                                                         \
         uint32_t t_ = (t);                                    \
         if (t_ & 3)                                           \
             return cpu_trap(cpu, CAUSE_FETCH_MISALIGNED, t_); \
         next = t_;                                            \
+        cpu->cycles += (penalty);                             \
     } while (0)
+
+static const uint8_t EXTRA_CYCLES[INS_CSRRCI + 1] = {
+    [INS_LB] = 1,
+    [INS_LH] = 1,
+    [INS_LW] = 1,
+    [INS_LBU] = 1,
+    [INS_LHU] = 1,
+    [INS_SB] = 1,
+    [INS_SH] = 1,
+    [INS_SW] = 1,
+    [INS_MUL] = 2,
+    [INS_MULH] = 3,
+    [INS_MULHSU] = 3,
+    [INS_MULHU] = 3,
+    [INS_DIV] = 36,
+    [INS_DIVU] = 36,
+    [INS_REM] = 36,
+    [INS_REMU] = 36,
+    [INS_MRET] = 1,
+};
 
 bool cpu_init(cpu_t *cpu, const memory_t *mem, uint32_t pc)
 {
@@ -28,6 +49,7 @@ static step_t cpu_trap(cpu_t *cpu, uint32_t cause, uint32_t tval)
         return STEP_ERROR;
     }
 
+    cpu->cycles += 1; // pipeline refill, like a jump (not documented for traps)
     uint32_t ms = cpu->csr.mstatus;
     cpu->csr.mstatus = (ms & ~0x88u) | ((ms & 0x8) << 4); // MPIE = MIE, MIE = 0
     cpu->csr.mepc = cpu->pc;
@@ -68,6 +90,14 @@ static bool cpu_csr_read(const cpu_t *cpu, uint32_t num, uint32_t *v)
         return true;
     case 0x344:
         *v = cpu->csr.mip;
+        return true;
+    case 0xB00: // mcycle
+    case 0xC00: // cycle
+        *v = (uint32_t)cpu->cycles;
+        return true;
+    case 0xB80: // mcycleh
+    case 0xC80: // cycleh
+        *v = (uint32_t)(cpu->cycles >> 32);
         return true;
     case 0xF14:
         *v = 0;
@@ -131,6 +161,7 @@ step_t cpu_step(cpu_t *cpu, memory_t *mem)
     }
 
     uint32_t next = pc + 4;
+    cpu->cycles += 1 + EXTRA_CYCLES[d->op];
 
     switch (d->op)
     {
@@ -294,27 +325,27 @@ step_t cpu_step(cpu_t *cpu, memory_t *mem)
 
     case INS_BEQ:
         if (x[d->rs1] == x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
     case INS_BNE:
         if (x[d->rs1] != x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
     case INS_BLT:
         if ((int32_t)x[d->rs1] < (int32_t)x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
     case INS_BGE:
         if ((int32_t)x[d->rs1] >= (int32_t)x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
     case INS_BLTU:
         if (x[d->rs1] < x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
     case INS_BGEU:
         if (x[d->rs1] >= x[d->rs2])
-            JUMP(pc + d->imm);
+            JUMP(pc + d->imm, 2);
         break;
 
     case INS_LUI:
@@ -324,11 +355,11 @@ step_t cpu_step(cpu_t *cpu, memory_t *mem)
         x[d->rd] = pc + d->imm;
         break;
     case INS_JAL:
-        JUMP(pc + d->imm);
+        JUMP(pc + d->imm, 1);
         x[d->rd] = pc + 4;
         break;
     case INS_JALR:
-        JUMP((x[d->rs1] + d->imm) & ~1u);
+        JUMP((x[d->rs1] + d->imm) & ~1u, 1);
         x[d->rd] = pc + 4;
         break; // clear bit 0 per spec; rs1 read before rd write (rd may equal rs1)
 
