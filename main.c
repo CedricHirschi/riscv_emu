@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <time.h>
 
 #include "elf_parse.h"
 #include "memory.h"
@@ -67,9 +68,12 @@ int main(int argc, char *argv[]) {
     fflush(stdout);
 
     step_t r = STEP_OK;
-    for (size_t i = 0; i < MAX_ITER && r == STEP_OK && !exit_state.exited; i++) {
+    size_t i = 0;
+    clock_t start_time = clock();
+    for (; i < MAX_ITER && r == STEP_OK && !exit_state.exited; i++) {
         r = cpu_step(&cpu, &mem);
     }
+    clock_t end_time = clock();
 
     printf("\n");
     if (r == STEP_OK && !exit_state.exited) {
@@ -87,6 +91,10 @@ int main(int argc, char *argv[]) {
     } else {
         printf("> Program did not exit properly\n");
     }
+    double elapsed = (double)(end_time - start_time) / CLOCKS_PER_SEC;
+    printf(">   Time:       %.2f ms\n", elapsed * 1000);
+    printf(">   Iterations: %zu\n", i);
+    printf(">   Speed:      %.2f MHz\n", i / elapsed / 1000000);
 
     int exit_code = exit_state.code & 0xFF; // truncate exit code to 8 bits like a POSIX process
     memory_free(&mem);

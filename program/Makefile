@@ -4,10 +4,10 @@
 BUILD ?= $(abspath ../build)
 OUT   := $(BUILD)/program
 
-CC      := riscv riscv32-unknown-elf-gcc
-OBJDUMP := riscv riscv32-unknown-elf-objdump
+CC      := riscv64-unknown-elf-gcc
+OBJDUMP := riscv64-unknown-elf-objdump
 
-CFLAGS := -march=rv32im -mabi=ilp32 \
+CFLAGS := -march=rv32im_zicsr -mabi=ilp32 \
           -Os -ffreestanding -fno-builtin \
           -ffunction-sections -fdata-sections -fno-common -Wall -Wextra -Werror \
           -Iinc -I../inc/devices # device register layouts are shared with the emulator
