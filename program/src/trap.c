@@ -1,6 +1,7 @@
 #include "print.h"
 
 #include "device_exit_regs.h"
+#include "device_uart_regs.h"
 
 #define EXIT ((volatile exit_regs_t *)EXIT_BASE)
 
@@ -8,6 +9,12 @@
 __attribute__((weak)) void timer_handler(void)
 {
     __asm__ volatile("csrc mie, %0" ::"r"(1 << 7));
+}
+
+// Same for the UART receive interrupt; the handler has to read rx
+__attribute__((weak)) void uart_handler(void)
+{
+    __asm__ volatile("csrc mie, %0" ::"r"(1 << UART_IRQ));
 }
 
 __attribute__((interrupt("machine"), aligned(4))) void trap_handler(void)
@@ -20,6 +27,11 @@ __attribute__((interrupt("machine"), aligned(4))) void trap_handler(void)
     if (cause == 0x80000007u)
     {
         timer_handler();
+        return;
+    }
+    if (cause == (0x80000000u | UART_IRQ))
+    {
+        uart_handler();
         return;
     }
     if (cause == 3)

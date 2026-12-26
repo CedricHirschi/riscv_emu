@@ -27,6 +27,8 @@ run: all emulator programs
 	@echo "> Finished test_trap_program.sh"
 	@echo "> Running timer_test.elf..."
 	@$(EMU) $(ELFS)/timer_test.elf | grep '^3 ticks$$'
+	@echo "> Running echo_test.elf..."
+	@printf 'hello\nexit\n' | $(EMU) $(ELFS)/echo_test.elf | grep '^echo: hello$$'
 
 $(OUT)/%: %.c $(LIB)
 	@mkdir -p $(@D)

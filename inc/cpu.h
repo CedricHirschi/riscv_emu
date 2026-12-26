@@ -59,6 +59,7 @@ typedef struct
 typedef enum
 {
     STEP_OK,
+    STEP_SLEEP, // one cycle passed asleep in WFI, no instruction ran
     STEP_EXIT,
     STEP_ERROR
 } step_t;
@@ -81,7 +82,7 @@ bool cpu_init(cpu_t *cpu, const memory_t *mem, uint32_t pc);
  * @param cpu Pointer to the CPU state.
  * @param mem Pointer to guest memory.
  *
- * @return STEP_OK to continue execution, STEP_EXIT on exit syscall, or STEP_ERROR on failure.
+ * @return STEP_OK to continue execution, STEP_SLEEP while waiting in WFI, STEP_EXIT on exit syscall, or STEP_ERROR on failure.
  *
  */
 step_t cpu_step(cpu_t *cpu, memory_t *mem);

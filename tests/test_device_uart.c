@@ -6,9 +6,10 @@
 #define BASE UART_BASE
 #define TX (UART_BASE + offsetof(uart_regs_t, tx))
 #define STATUS (UART_BASE + offsetof(uart_regs_t, status))
+#define RX (UART_BASE + offsetof(uart_regs_t, rx))
 
 static memory_t mem;
-static uart_state_t uart;
+static uart_state_t uart = {.rx_fd = -1};
 static int fds[2];
 
 // Reads whatever the UART wrote so far; the pipe is non-empty only if a byte was sent
@@ -45,8 +46,9 @@ static void test_bad_accesses()
     assert(!memory_read_word(&mem, TX, &w) && w == 0x55555555); // TX is write-only
     assert(!memory_write_word(&mem, STATUS, 'X'));              // STATUS is read-only
     assert(!memory_write_byte(&mem, TX + 1, 'X'));              // inside TX, but not its first byte
-    assert(!memory_write_word(&mem, BASE + 0x8, 'X'));          // unused offset
-    assert(!memory_read_word(&mem, BASE + 0x8, &w));
+    assert(!memory_write_word(&mem, RX, 'X'));                  // RX is read-only
+    assert(!memory_write_word(&mem, BASE + 0xC, 'X'));          // unused offset
+    assert(!memory_read_word(&mem, BASE + 0xC, &w));
 
     // None of the rejected stores reached the output
     assert(memory_write_byte(&mem, TX, '.'));
@@ -61,6 +63,35 @@ static void test_write_error()
     uart.fd = fds[1];
 }
 
+static void test_rx()
+{
+    int in[2];
+    assert(pipe(in) == 0);
+    uart.rx_fd = in[0];
+    uint32_t w = 0;
+
+    memory_tick(&mem, 0); // nothing typed yet: ask again one byte time later
+    assert(mem.irqs == 0 && mem.next_tick == UART_RX_CYCLES);
+
+    assert(write(in[1], "ab", 2) == 2);
+    memory_tick(&mem, UART_RX_CYCLES);
+    assert(mem.irqs == 1u << UART_IRQ);
+    assert(memory_read_word(&mem, STATUS, &w) && w == (UART_STATUS_READY | UART_STATUS_RX));
+    assert(memory_read_word(&mem, RX, &w) && w == 'a');
+    assert(mem.next_tick == 0); // the load changed the interrupt, so devices get ticked again
+
+    memory_tick(&mem, UART_RX_CYCLES + 1); // the next byte is still on the wire
+    assert(mem.irqs == 0 && mem.next_tick == 2 * UART_RX_CYCLES);
+    memory_tick(&mem, 2 * UART_RX_CYCLES);
+    assert(memory_read_word(&mem, RX, &w) && w == 'b');
+
+    close(in[1]); // end of input: never poll again
+    memory_tick(&mem, 3 * UART_RX_CYCLES);
+    assert(mem.irqs == 0 && mem.next_tick == UINT64_MAX && uart.rx_fd == -1);
+    assert(memory_read_word(&mem, RX, &w) && w == 0); // empty reads as 0
+    close(in[0]);
+}
+
 int main()
 {
     assert(memory_init(&mem));
@@ -73,6 +104,7 @@ int main()
     test_status();
     test_bad_accesses();
     test_write_error();
+    test_rx();
 
     close(fds[0]);
     close(fds[1]);

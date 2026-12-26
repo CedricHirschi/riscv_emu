@@ -105,7 +105,7 @@ static memory_device_t *find_device(const memory_t *mem, uint32_t addr, uint32_t
     return NULL;
 }
 
-bool memory_read(const memory_t *mem, uint32_t addr, void *value, uint32_t len)
+bool memory_read(memory_t *mem, uint32_t addr, void *value, uint32_t len)
 {
     uint8_t *p = memory_ptr(mem, addr, len, MEMORY_LOCATION_MEM);
     if (p)
@@ -129,7 +129,10 @@ bool memory_read(const memory_t *mem, uint32_t addr, void *value, uint32_t len)
 
     memory_device_t *d = len <= 4 ? find_device(mem, addr, len) : NULL;
     uint32_t v = 0;
-    if (!d || !d->read || !d->read(d, addr - d->base, len, &v))
+    if (!d || !d->read)
+        return false;
+    mem->next_tick = 0; // a load can change the device's interrupt, so re-tick
+    if (!d->read(d, addr - d->base, len, &v))
         return false;
     memcpy(value, &v, len); // little-endian host: low bytes first
     return true;
@@ -162,7 +165,6 @@ bool memory_write(memory_t *mem, uint32_t addr, const void *value, uint32_t len)
     memcpy(&v, value, len);
     if (!d || !d->write)
         return false;
-    // shortcut: only stores re-tick; a device whose load changes its interrupt needs the same here
     mem->next_tick = 0;
     return d->write(d, addr - d->base, len, v);
 }

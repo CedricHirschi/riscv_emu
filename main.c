@@ -34,7 +34,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    uart_state_t uart_state = {.fd = 1}; // stdout
+    uart_state_t uart_state = {.fd = 1, .rx_fd = 0}; // stdout, stdin
     memory_device_t uart_dev = device_uart_init(UART_BASE, &uart_state);
     if (!memory_add_device(&mem, &uart_dev))
     {
@@ -87,11 +87,21 @@ int main(int argc, char *argv[])
     fflush(stdout);
 
     step_t r = STEP_OK;
-    size_t i = 0;
+    size_t i = 0;      // instructions
+    uint64_t idle = 0; // cycles asleep in WFI: not limited, a program may wait for input as long as it likes
     clock_t start_time = clock();
-    for (; i < MAX_ITER && r == STEP_OK && !exit_state.exited; i++)
+    while (i < MAX_ITER && r == STEP_OK && !exit_state.exited)
     {
         r = cpu_step(&cpu, &mem);
+        if (r == STEP_SLEEP)
+        {
+            idle++;
+            r = STEP_OK;
+        }
+        else
+        {
+            i++;
+        }
     }
     clock_t end_time = clock();
 
@@ -118,7 +128,7 @@ int main(int argc, char *argv[])
     }
     double elapsed = (double)(end_time - start_time) / CLOCKS_PER_SEC;
     printf(">   Time:       %.2f ms\n", elapsed * 1000);
-    printf(">   Cycles:     %" PRIu64 " (CPI %.2f)\n", cpu.cycles, (double)cpu.cycles / i);
+    printf(">   Cycles:     %" PRIu64 " (CPI %.2f)\n", cpu.cycles, (double)(cpu.cycles - idle) / i);
     printf(">   Speed:      %.2f MHz (emulated cycles per host second)\n", cpu.cycles / elapsed / 1000000);
 
     int exit_code = exit_state.code & 0xFF; // truncate exit code to 8 bits like a POSIX process

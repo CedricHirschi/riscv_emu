@@ -538,13 +538,20 @@ void test_timer_interrupt()
         cpu.csr.mie = 0x80;
         assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4);
         while (cpu.cycles < 100)
-            assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.pc == 4);
+            assert(cpu_step(&cpu, &mem) == STEP_SLEEP && cpu.pc == 4);
         assert(cpu_step(&cpu, &mem) == STEP_OK);
         if (mie_bit) // interrupts on: into the handler, returning behind the WFI
             assert(cpu.pc == HANDLER + 4 && cpu.csr.mepc == 4);
         else // interrupts off: just wakes up and carries on
             assert(cpu.pc == 8);
     }
+
+    // Asleep with no device left that could wake the CPU is an error, not a hang
+    assert(memory_write_word(&mem, TIMER(mtimecmph), UINT32_MAX));
+    assert(memory_write_word(&mem, TIMER(mtimecmp), UINT32_MAX));
+    reset(0, WFI);
+    assert(cpu_step(&cpu, &mem) == STEP_OK);
+    assert(cpu_step(&cpu, &mem) == STEP_ERROR);
 }
 
 int main()

@@ -99,7 +99,7 @@ typedef struct memory_device
     /**
      * @brief Lets a device act on its own. NULL if it never does.
      *
-     * Called before the first instruction, after any device store, and once the cycle it asked for is reached.
+     * Called before the first instruction, after any device load or store, and once the cycle it asked for is reached.
      *
      * @param dev The device being ticked.
      * @param cycles Current CPU cycle count.
@@ -188,7 +188,7 @@ uint8_t *memory_ptr(const memory_t *mem, uint32_t addr, uint32_t len, memory_loc
  * @return true if the access is in bounds, false otherwise.
  *
  */
-bool memory_read(const memory_t *mem, uint32_t addr, void *value, uint32_t len);
+bool memory_read(memory_t *mem, uint32_t addr, void *value, uint32_t len);
 
 /**
  * @brief Writes a block of memory to guest memory.
@@ -213,7 +213,7 @@ bool memory_write(memory_t *mem, uint32_t addr, const void *value, uint32_t len)
  * @return true if the address is in bounds, false otherwise.
  *
  */
-static inline bool memory_read_byte(const memory_t *mem, uint32_t addr, uint8_t *value)
+static inline bool memory_read_byte(memory_t *mem, uint32_t addr, uint8_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 1, MEMORY_LOCATION_MEM);
     if (p)
@@ -255,7 +255,7 @@ static inline bool memory_write_byte(memory_t *mem, uint32_t addr, uint8_t value
  * @return true if the access is in bounds, false otherwise.
  *
  */
-static inline bool memory_read_half(const memory_t *mem, uint32_t addr, uint16_t *value)
+static inline bool memory_read_half(memory_t *mem, uint32_t addr, uint16_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 2, MEMORY_LOCATION_MEM);
     if (p)
@@ -297,7 +297,7 @@ static inline bool memory_write_half(memory_t *mem, uint32_t addr, uint16_t valu
  * @return true if the access is in bounds, false otherwise.
  *
  */
-static inline bool memory_read_word(const memory_t *mem, uint32_t addr, uint32_t *value)
+static inline bool memory_read_word(memory_t *mem, uint32_t addr, uint32_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 4, MEMORY_LOCATION_MEM);
     if (p)

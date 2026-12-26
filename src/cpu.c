@@ -61,16 +61,21 @@ static step_t cpu_trap(cpu_t *cpu, uint32_t cause, uint32_t tval)
 }
 
 // Sleep and interrupt entry, kept out of line because it is rare and cpu_step is hot
-static __attribute__((noinline)) step_t cpu_interrupt(cpu_t *cpu)
+static __attribute__((noinline)) step_t cpu_interrupt(cpu_t *cpu, const memory_t *mem)
 {
     uint32_t pending = cpu->csr.mip & cpu->csr.mie;
 
     if (cpu->waiting)
     {
         if (!pending)
-        { // shortcut: one step per idle cycle; jump to mem->next_tick if sleeping gets slow
-            cpu->cycles++;
-            return STEP_OK;
+        {
+            if (mem->next_tick == UINT64_MAX)
+            {
+                fprintf(stderr, "Asleep at PC=0x%08x and no device can wake the CPU\n", cpu->pc);
+                return STEP_ERROR;
+            }
+            cpu->cycles++; // shortcut: one step per idle cycle; jump to mem->next_tick if sleeping gets slow
+            return STEP_SLEEP;
         }
         cpu->waiting = false; // wakes even with mstatus.MIE off, as the spec says
     }
@@ -169,8 +174,8 @@ step_t cpu_step(cpu_t *cpu, memory_t *mem)
     }
     if (cpu->waiting || (cpu->csr.mip & cpu->csr.mie))
     {
-        step_t r = cpu_interrupt(cpu);
-        if (r != STEP_OK || cpu->waiting)
+        step_t r = cpu_interrupt(cpu, mem);
+        if (r != STEP_OK)
             return r;
     }
 
