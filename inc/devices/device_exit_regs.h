@@ -6,8 +6,9 @@
 #ifndef __ASSEMBLER__ // Wrapped to make sure this can be included in the assembly code as well
 #include <stdint.h>
 
-typedef struct {
-    uint32_t code;     ///< +0x0 write-only: perform exit with this code
+typedef struct
+{
+    uint32_t code; ///< +0x0 write-only: perform exit with this code
 } exit_regs_t;
 #endif
 

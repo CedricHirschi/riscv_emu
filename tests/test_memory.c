@@ -5,7 +5,8 @@
 
 static memory_t mem;
 
-static void test_init(void) {
+static void test_init(void)
+{
     assert(mem.rom && mem.ram);
     assert(mem.rom_size == MEMORY_ROM_SIZE);
     assert(mem.ram_size == MEMORY_RAM_SIZE);
@@ -19,7 +20,8 @@ static void test_init(void) {
 }
 
 // First and last byte of each region, plus the gaps around them
-static void test_location(void) {
+static void test_location(void)
+{
     assert(memory_location(&mem, MEMORY_ROM_BASE) == MEMORY_LOCATION_ROM);
     assert(memory_location(&mem, MEMORY_ROM_BASE + MEMORY_ROM_SIZE - 1) == MEMORY_LOCATION_ROM);
     assert(memory_location(&mem, MEMORY_MMIO_BASE) == MEMORY_LOCATION_MMIO);
@@ -32,7 +34,8 @@ static void test_location(void) {
     assert(memory_location(&mem, 0xFFFFFFFF) == MEMORY_LOCATION_NONE);
 }
 
-static void test_ptr(void) {
+static void test_ptr(void)
+{
     // Maps guest address to the matching host offset
     assert(memory_ptr(&mem, MEMORY_ROM_BASE + 8, 4, MEMORY_LOCATION_MEM) == mem.rom + 8);
     assert(memory_ptr(&mem, MEMORY_RAM_BASE + 8, 4, MEMORY_LOCATION_MEM) == mem.ram + 8);
@@ -53,9 +56,11 @@ static void test_ptr(void) {
 }
 
 // Last in-bounds RAM address works and the next one fails, for every size
-static void test_bounds(void) {
+static void test_bounds(void)
+{
     uint32_t end = MEMORY_RAM_BASE + MEMORY_RAM_SIZE;
-    for (uint32_t len = 1; len <= 4; len *= 2) {
+    for (uint32_t len = 1; len <= 4; len *= 2)
+    {
         uint32_t in = 0xA1B2C3D4, out = 0;
         assert(memory_write(&mem, end - len, &in, len));
         assert(memory_read(&mem, end - len, &out, len));
@@ -67,9 +72,12 @@ static void test_bounds(void) {
 }
 
 // addr + len must not wrap past 0xFFFFFFFF into ROM at address 0
-static void test_address_wraparound(void) {
-    for (uint32_t len = 1; len <= 4; len *= 2) {
-        for (uint32_t addr = 0xFFFFFFFC; addr != 0; addr++) {
+static void test_address_wraparound(void)
+{
+    for (uint32_t len = 1; len <= 4; len *= 2)
+    {
+        for (uint32_t addr = 0xFFFFFFFC; addr != 0; addr++)
+        {
             uint32_t v = 0;
             assert(!memory_write(&mem, addr, &v, len));
             assert(!memory_read(&mem, addr, &v, len));
@@ -78,7 +86,8 @@ static void test_address_wraparound(void) {
 }
 
 // ROM is readable but every write fails and leaves it unchanged
-static void test_rom_read_only(void) {
+static void test_rom_read_only(void)
+{
     memcpy(mem.rom, "\x13\x00\x00\x00", 4); // loaders write ROM through the host pointer
     uint32_t w = 0;
     assert(memory_read_word(&mem, MEMORY_ROM_BASE, &w) && w == 0x13);
@@ -90,7 +99,8 @@ static void test_rom_read_only(void) {
 }
 
 // Unmapped addresses fail and a failed access changes neither memory nor the output
-static void test_failed_access_has_no_effect(void) {
+static void test_failed_access_has_no_effect(void)
+{
     uint32_t w = 0x55555555;
     assert(!memory_read_word(&mem, 0x40000000, &w) && w == 0x55555555);
     assert(!memory_write_word(&mem, 0x40000000, 0));
@@ -99,13 +109,15 @@ static void test_failed_access_has_no_effect(void) {
     memset(mem.ram + MEMORY_RAM_SIZE - 4, 0x5A, 4);
     assert(!memory_write_word(&mem, ram_end - 3, 0xFFFFFFFF)); // straddles the end
     assert(!memory_read_word(&mem, ram_end - 3, &w) && w == 0x55555555);
-    for (uint32_t i = 1; i <= 4; i++) {
+    for (uint32_t i = 1; i <= 4; i++)
+    {
         assert(mem.ram[MEMORY_RAM_SIZE - i] == 0x5A);
     }
 }
 
 // Values are stored little-endian at unaligned addresses, touching exactly len bytes
-static void test_little_endian(void) {
+static void test_little_endian(void)
+{
     memset(mem.ram, 0, 16);
     assert(memory_write_word(&mem, MEMORY_RAM_BASE + 1, 0x11223344));
     assert(!memcmp(mem.ram, "\x00\x44\x33\x22\x11\x00", 6));
@@ -122,9 +134,13 @@ static void test_little_endian(void) {
 }
 
 // Fake device: records the last access, reads return 0x11223344 + off
-typedef struct { uint32_t off, len, val, writes; } fake_t;
+typedef struct
+{
+    uint32_t off, len, val, writes;
+} fake_t;
 
-static bool fake_read(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t *val) {
+static bool fake_read(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t *val)
+{
     fake_t *f = dev->state;
     f->off = off;
     f->len = len;
@@ -132,7 +148,8 @@ static bool fake_read(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t
     return true;
 }
 
-static bool fake_write(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t val) {
+static bool fake_write(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t val)
+{
     fake_t *f = dev->state;
     f->off = off;
     f->len = len;
@@ -141,28 +158,36 @@ static bool fake_write(memory_device_t *dev, uint32_t off, uint32_t len, uint32_
     return true;
 }
 
-static bool reject_read(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t *val) {
-    (void)dev; (void)off; (void)len;
+static bool reject_read(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t *val)
+{
+    (void)dev;
+    (void)off;
+    (void)len;
     *val = 0xBAD;
     return false;
 }
 
-static bool reject_write(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t val) {
-    (void)dev; (void)off; (void)len; (void)val;
+static bool reject_write(memory_device_t *dev, uint32_t off, uint32_t len, uint32_t val)
+{
+    (void)dev;
+    (void)off;
+    (void)len;
+    (void)val;
     return false;
 }
 
 #define DEV (MEMORY_MMIO_BASE + 0x100)
-#define RO  (MEMORY_MMIO_BASE + 0x200)
+#define RO (MEMORY_MMIO_BASE + 0x200)
 #define BAD (MEMORY_MMIO_BASE + 0x300)
 
-static void test_devices(void) {
+static void test_devices(void)
+{
     static fake_t fake;
-    memory_device_t d = { DEV, 16, fake_read, fake_write, &fake };
+    memory_device_t d = {DEV, 16, fake_read, fake_write, &fake};
     assert(memory_add_device(&mem, &d));
     d.base = 0; // memory keeps its own copy
-    assert(memory_add_device(&mem, &(memory_device_t){ RO, 4, fake_read, NULL, &fake }));
-    assert(memory_add_device(&mem, &(memory_device_t){ BAD, 4, reject_read, reject_write, NULL }));
+    assert(memory_add_device(&mem, &(memory_device_t){RO, 4, fake_read, NULL, &fake}));
+    assert(memory_add_device(&mem, &(memory_device_t){BAD, 4, reject_read, reject_write, NULL}));
     assert(mem.n_devices == 3);
 
     // Writes arrive as zero-extended register values with offset and width
@@ -207,7 +232,8 @@ static void test_devices(void) {
     assert(!memory_write_word(&mem, MEMORY_ROM_BASE, 0));
 }
 
-static void test_free(void) {
+static void test_free(void)
+{
     memory_free(&mem);
     assert(!mem.rom && !mem.ram && !mem.devices);
     assert(mem.rom_size == 0 && mem.ram_size == 0 && mem.n_devices == 0);
@@ -217,8 +243,8 @@ static void test_free(void) {
     assert(!memory_read_word(&mem, MEMORY_RAM_BASE, &w)); // nothing is mapped any more
 }
 
-
-int main(void) {
+int main(void)
+{
     assert(memory_init(&mem));
     test_init();
     test_location();

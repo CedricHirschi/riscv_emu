@@ -3,19 +3,21 @@
 
 #include "elf_parse.h"
 
-
-int main() {
+int main()
+{
     // Load the sample program built from program/
     FILE *file = fopen(PROGRAM_DIR "/main.elf", "rb");
-    if (!file) {
+    if (!file)
+    {
         perror("Failed to open " PROGRAM_DIR "/main.elf");
         return 1;
     }
-    
+
     memory_t mem;
     assert(memory_init(&mem));
     uint32_t entry;
-    if (!elf_read(file, &mem, &entry)) {
+    if (!elf_read(file, &mem, &entry))
+    {
         fprintf(stderr, "Failed to parse ELF file\n");
         fclose(file);
         return 1;

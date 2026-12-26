@@ -5,7 +5,8 @@
 
 #define UART_BASE 0x10000000u
 
-typedef struct {
+typedef struct
+{
     uint32_t tx;     ///< +0x0 write-only: low byte is sent
     uint32_t status; ///< +0x4 read-only: bit 0 = ready to send
 } uart_regs_t;

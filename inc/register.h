@@ -13,13 +13,15 @@
  * @brief General-purpose register file accessible as an array or ABI-named fields (zero..t6).
  *
  */
-typedef union {
+typedef union
+{
     uint32_t arr[32];
     /**
      * @brief ABI-named 32-bit general-purpose registers (x0..x31).
      *
      */
-    struct {
+    struct
+    {
         uint32_t zero;
         uint32_t ra;
         uint32_t sp;

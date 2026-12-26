@@ -15,9 +15,10 @@
 
 /**
  * @brief RISC-V trap causes
- * 
+ *
  */
-typedef enum {
+typedef enum
+{
     CAUSE_FETCH_MISALIGNED = 0,
     CAUSE_FETCH_FAULT = 1,
     CAUSE_ILLEGAL = 2,
@@ -31,12 +32,14 @@ typedef enum {
  * @brief Represents the emulated RISC-V CPU state.
  *
  */
-typedef struct {
+typedef struct
+{
     register_file_t regs;
     uint32_t pc;
     inst_decoded_t *icache;
 
-    struct {
+    struct
+    {
         uint32_t mstatus;  // bit 3 MIE (interrupts on), bit 7 MPIE (saved MIE); MPP reads as M (0x1800)
         uint32_t mtvec;    // handler address; low 2 bits = mode (0 direct, 1 vectored)
         uint32_t mepc;     // pc of the trapping instruction; writes clear bits [1:0]
@@ -51,7 +54,12 @@ typedef struct {
  * @brief Result status of a single CPU execution step.
  *
  */
-typedef enum { STEP_OK, STEP_EXIT, STEP_ERROR } step_t;
+typedef enum
+{
+    STEP_OK,
+    STEP_EXIT,
+    STEP_ERROR
+} step_t;
 
 /**
  * @brief Initializes registers, program counter, and the instruction decode cache.

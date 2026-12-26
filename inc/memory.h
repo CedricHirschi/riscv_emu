@@ -12,12 +12,11 @@
 #include <stdbool.h>
 #include <string.h>
 
-
 /**
  * @brief Base addresses for ROM (Read-Only Memory)
- * 
+ *
  */
-#define MEMORY_ROM_BASE  0x00000000u
+#define MEMORY_ROM_BASE 0x00000000u
 /**
  * @brief Base address for MMIO (Memory-Mapped I/O) region.
  *
@@ -27,26 +26,26 @@
  * @brief Base address for RAM (Random Access Memory) region.
  *
  */
-#define MEMORY_RAM_BASE  0x80000000u
+#define MEMORY_RAM_BASE 0x80000000u
 
 /**
  * @brief Size of the RAM region in bytes.
- * 
+ *
  */
-#define MEMORY_RAM_SIZE  0x20000000u
+#define MEMORY_RAM_SIZE 0x20000000u
 /**
  * @brief Size of the MMIO region in bytes.
  *
  */
-#define MEMORY_MMIO_SIZE  0x10000000u
+#define MEMORY_MMIO_SIZE 0x10000000u
 /**
  * @brief Size of the ROM region in bytes.
  *
  */
-#define MEMORY_ROM_SIZE  0x00100000u
+#define MEMORY_ROM_SIZE 0x00100000u
 
-
-typedef enum {
+typedef enum
+{
     MEMORY_LOCATION_NONE = 0x0,
     MEMORY_LOCATION_ROM = 0x1,
     MEMORY_LOCATION_RAM = 0x2,
@@ -66,9 +65,10 @@ typedef enum {
  *       keep long-lived data behind `state`, not in the struct itself.
  *
  */
-typedef struct memory_device {
-    uint32_t base;  ///< Absolute guest address of the first register, inside the MMIO region.
-    uint32_t size;  ///< Size of the register window in bytes.
+typedef struct memory_device
+{
+    uint32_t base; ///< Absolute guest address of the first register, inside the MMIO region.
+    uint32_t size; ///< Size of the register window in bytes.
 
     /**
      * @brief Handles a guest load. NULL makes the device write-only.
@@ -94,17 +94,21 @@ typedef struct memory_device {
      */
     bool (*write)(struct memory_device *dev, uint32_t off, uint32_t len, uint32_t val);
 
-    void *state;    ///< Device-private data, passed through unchanged.
+    void *state; ///< Device-private data, passed through unchanged.
 } memory_device_t;
 
 /**
  * @brief Guest memory: separate host buffers for the ROM and RAM regions, plus a list of MMIO devices.
  *
  */
-typedef struct {
-    uint8_t *rom; uint32_t rom_size;
-    uint8_t *ram; uint32_t ram_size;
-    memory_device_t *devices; size_t n_devices;
+typedef struct
+{
+    uint8_t *rom;
+    uint32_t rom_size;
+    uint8_t *ram;
+    uint32_t ram_size;
+    memory_device_t *devices;
+    size_t n_devices;
 } memory_t;
 
 /**
@@ -197,7 +201,8 @@ bool memory_write(memory_t *mem, uint32_t addr, const void *value, uint32_t len)
 static inline bool memory_read_byte(const memory_t *mem, uint32_t addr, uint8_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 1, MEMORY_LOCATION_MEM);
-    if (p) {
+    if (p)
+    {
         memcpy(value, p, 1);
         return true;
     }
@@ -217,7 +222,8 @@ static inline bool memory_read_byte(const memory_t *mem, uint32_t addr, uint8_t 
 static inline bool memory_write_byte(memory_t *mem, uint32_t addr, uint8_t value)
 {
     uint8_t *p = memory_ptr(mem, addr, 1, MEMORY_LOCATION_RAM);
-    if (p) {
+    if (p)
+    {
         memcpy(p, &value, 1);
         return true;
     }
@@ -237,7 +243,8 @@ static inline bool memory_write_byte(memory_t *mem, uint32_t addr, uint8_t value
 static inline bool memory_read_half(const memory_t *mem, uint32_t addr, uint16_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 2, MEMORY_LOCATION_MEM);
-    if (p) {
+    if (p)
+    {
         memcpy(value, p, 2);
         return true;
     }
@@ -257,7 +264,8 @@ static inline bool memory_read_half(const memory_t *mem, uint32_t addr, uint16_t
 static inline bool memory_write_half(memory_t *mem, uint32_t addr, uint16_t value)
 {
     uint8_t *p = memory_ptr(mem, addr, 2, MEMORY_LOCATION_RAM);
-    if (p) {
+    if (p)
+    {
         memcpy(p, &value, 2);
         return true;
     }
@@ -277,7 +285,8 @@ static inline bool memory_write_half(memory_t *mem, uint32_t addr, uint16_t valu
 static inline bool memory_read_word(const memory_t *mem, uint32_t addr, uint32_t *value)
 {
     uint8_t *p = memory_ptr(mem, addr, 4, MEMORY_LOCATION_MEM);
-    if (p) {
+    if (p)
+    {
         memcpy(value, p, 4);
         return true;
     }
@@ -297,7 +306,8 @@ static inline bool memory_read_word(const memory_t *mem, uint32_t addr, uint32_t
 static inline bool memory_write_word(memory_t *mem, uint32_t addr, uint32_t value)
 {
     uint8_t *p = memory_ptr(mem, addr, 4, MEMORY_LOCATION_RAM);
-    if (p) {
+    if (p)
+    {
         memcpy(p, &value, 4);
         return true;
     }

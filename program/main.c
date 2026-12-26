@@ -19,6 +19,6 @@ int main(void)
     printf("fib(%d) = %d\n", FIB_N, fib(FIB_N));
 
     printf("Hello, %s!\n", "world");
-    
+
     return 0;
 }

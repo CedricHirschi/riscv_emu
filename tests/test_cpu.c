@@ -22,17 +22,20 @@ static memory_t mem;
 static cpu_t cpu;
 
 // Fresh decode cache and the start of ROM/RAM zeroed, with word placed at pc if pc is in ROM
-static void reset(uint32_t pc, uint32_t word) {
+static void reset(uint32_t pc, uint32_t word)
+{
     free(cpu.icache);
     memset(mem.rom, 0, 256);
     memset(mem.ram, 0, 256);
     uint8_t *p = memory_ptr(&mem, pc, 4, MEMORY_LOCATION_ROM); // ROM is written like the loader does, not via stores
-    if (p) memcpy(p, &word, 4);
+    if (p)
+        memcpy(p, &word, 4);
     assert(cpu_init(&cpu, &mem, pc));
 }
 
 // Runs one R/I-type instruction with x1=a, x2=b and returns x3
-static uint32_t alu(uint32_t word, uint32_t a, uint32_t b) {
+static uint32_t alu(uint32_t word, uint32_t a, uint32_t b)
+{
     reset(0, word);
     cpu.regs.arr[1] = a;
     cpu.regs.arr[2] = b;
@@ -41,40 +44,43 @@ static uint32_t alu(uint32_t word, uint32_t a, uint32_t b) {
     return cpu.regs.arr[3];
 }
 
-static void expect_error(uint32_t pc, uint32_t word) {
+static void expect_error(uint32_t pc, uint32_t word)
+{
     reset(pc & ~3u, word);
     cpu.pc = pc;
     assert(cpu_step(&cpu, &mem) == STEP_ERROR);
     assert(cpu.pc == pc);
 }
 
-void test_r_type() {
-    assert(alu(R(0x00, 0, 3, 1, 2), 5, 7) == 12);                      // ADD
-    assert(alu(R(0x20, 0, 3, 1, 2), 5, 7) == 0xFFFFFFFEu);             // SUB
-    assert(alu(R(0x00, 1, 3, 1, 2), 1, 33) == 2);                      // SLL masks to 5 bits
-    assert(alu(R(0x00, 2, 3, 1, 2), 0xFFFFFFFFu, 1) == 1);             // SLT signed
-    assert(alu(R(0x00, 3, 3, 1, 2), 0xFFFFFFFFu, 1) == 0);             // SLTU unsigned
-    assert(alu(R(0x00, 4, 3, 1, 2), 0xF0F0, 0xFF00) == 0x0FF0);        // XOR
-    assert(alu(R(0x00, 5, 3, 1, 2), 0x80000000u, 4) == 0x08000000u);   // SRL
-    assert(alu(R(0x20, 5, 3, 1, 2), 0x80000000u, 36) == 0xF8000000u);  // SRA masks to 5 bits
-    assert(alu(R(0x00, 6, 3, 1, 2), 0xF0, 0x0F) == 0xFF);              // OR
-    assert(alu(R(0x00, 7, 3, 1, 2), 0xF0, 0x3C) == 0x30);              // AND
+void test_r_type()
+{
+    assert(alu(R(0x00, 0, 3, 1, 2), 5, 7) == 12);                     // ADD
+    assert(alu(R(0x20, 0, 3, 1, 2), 5, 7) == 0xFFFFFFFEu);            // SUB
+    assert(alu(R(0x00, 1, 3, 1, 2), 1, 33) == 2);                     // SLL masks to 5 bits
+    assert(alu(R(0x00, 2, 3, 1, 2), 0xFFFFFFFFu, 1) == 1);            // SLT signed
+    assert(alu(R(0x00, 3, 3, 1, 2), 0xFFFFFFFFu, 1) == 0);            // SLTU unsigned
+    assert(alu(R(0x00, 4, 3, 1, 2), 0xF0F0, 0xFF00) == 0x0FF0);       // XOR
+    assert(alu(R(0x00, 5, 3, 1, 2), 0x80000000u, 4) == 0x08000000u);  // SRL
+    assert(alu(R(0x20, 5, 3, 1, 2), 0x80000000u, 36) == 0xF8000000u); // SRA masks to 5 bits
+    assert(alu(R(0x00, 6, 3, 1, 2), 0xF0, 0x0F) == 0xFF);             // OR
+    assert(alu(R(0x00, 7, 3, 1, 2), 0xF0, 0x3C) == 0x30);             // AND
 
     expect_error(0, R(0x20, 1, 3, 1, 2)); // funct7 0x20 only valid for SUB/SRA
     expect_error(0, R(0x02, 0, 3, 1, 2));
 }
 
-void test_m_ext() {
-    assert(alu(R(1, 0, 3, 1, 2), (uint32_t)-3, 5) == (uint32_t)-15);                   // MUL
-    assert(alu(R(1, 1, 3, 1, 2), 0x80000000u, 0x80000000u) == 0x40000000u);           // MULH
-    assert(alu(R(1, 1, 3, 1, 2), 0xFFFFFFFFu, 2) == 0xFFFFFFFFu);                      // MULH -1*2
-    assert(alu(R(1, 2, 3, 1, 2), 0xFFFFFFFFu, 0xFFFFFFFFu) == 0xFFFFFFFFu);            // MULHSU -1*(2^32-1)
-    assert(alu(R(1, 3, 3, 1, 2), 0xFFFFFFFFu, 0xFFFFFFFFu) == 0xFFFFFFFEu);            // MULHU
+void test_m_ext()
+{
+    assert(alu(R(1, 0, 3, 1, 2), (uint32_t)-3, 5) == (uint32_t)-15);        // MUL
+    assert(alu(R(1, 1, 3, 1, 2), 0x80000000u, 0x80000000u) == 0x40000000u); // MULH
+    assert(alu(R(1, 1, 3, 1, 2), 0xFFFFFFFFu, 2) == 0xFFFFFFFFu);           // MULH -1*2
+    assert(alu(R(1, 2, 3, 1, 2), 0xFFFFFFFFu, 0xFFFFFFFFu) == 0xFFFFFFFFu); // MULHSU -1*(2^32-1)
+    assert(alu(R(1, 3, 3, 1, 2), 0xFFFFFFFFu, 0xFFFFFFFFu) == 0xFFFFFFFEu); // MULHU
 
-    assert(alu(R(1, 4, 3, 1, 2), 7, (uint32_t)-2) == (uint32_t)-3);                   // DIV truncates
-    assert(alu(R(1, 6, 3, 1, 2), (uint32_t)-7, 2) == (uint32_t)-1);                   // REM sign of dividend
-    assert(alu(R(1, 5, 3, 1, 2), 0xFFFFFFFFu, 2) == 0x7FFFFFFFu);                      // DIVU
-    assert(alu(R(1, 7, 3, 1, 2), 0xFFFFFFFFu, 10) == 5);                               // REMU
+    assert(alu(R(1, 4, 3, 1, 2), 7, (uint32_t)-2) == (uint32_t)-3); // DIV truncates
+    assert(alu(R(1, 6, 3, 1, 2), (uint32_t)-7, 2) == (uint32_t)-1); // REM sign of dividend
+    assert(alu(R(1, 5, 3, 1, 2), 0xFFFFFFFFu, 2) == 0x7FFFFFFFu);   // DIVU
+    assert(alu(R(1, 7, 3, 1, 2), 0xFFFFFFFFu, 10) == 5);            // REMU
 
     // Division by zero and overflow, as the spec defines them
     assert(alu(R(1, 4, 3, 1, 2), 42, 0) == 0xFFFFFFFFu);
@@ -85,15 +91,16 @@ void test_m_ext() {
     assert(alu(R(1, 6, 3, 1, 2), 0x80000000u, 0xFFFFFFFFu) == 0);
 }
 
-void test_i_type() {
-    assert(alu(I(0x13, 0, 3, 1, -6), 5, 0) == 0xFFFFFFFFu);              // ADDI negative imm
-    assert(alu(I(0x13, 2, 3, 1, 0), 0xFFFFFFFFu, 0) == 1);               // SLTI signed
-    assert(alu(I(0x13, 3, 3, 1, -1), 5, 0) == 1);                        // SLTIU imm sign-extends then compares unsigned
-    assert(alu(I(0x13, 4, 3, 1, -1), 0x1234, 0) == ~0x1234u);            // XORI
-    assert(alu(I(0x13, 6, 3, 1, 0x0F0), 0x0F, 0) == 0xFF);               // ORI
-    assert(alu(I(0x13, 7, 3, 1, -16), 0x12345678u, 0) == 0x12345670u);   // ANDI
-    assert(alu(I(0x13, 1, 3, 1, 31), 1, 0) == 0x80000000u);              // SLLI
-    assert(alu(I(0x13, 5, 3, 1, 31), 0x80000000u, 0) == 1);              // SRLI
+void test_i_type()
+{
+    assert(alu(I(0x13, 0, 3, 1, -6), 5, 0) == 0xFFFFFFFFu);                   // ADDI negative imm
+    assert(alu(I(0x13, 2, 3, 1, 0), 0xFFFFFFFFu, 0) == 1);                    // SLTI signed
+    assert(alu(I(0x13, 3, 3, 1, -1), 5, 0) == 1);                             // SLTIU imm sign-extends then compares unsigned
+    assert(alu(I(0x13, 4, 3, 1, -1), 0x1234, 0) == ~0x1234u);                 // XORI
+    assert(alu(I(0x13, 6, 3, 1, 0x0F0), 0x0F, 0) == 0xFF);                    // ORI
+    assert(alu(I(0x13, 7, 3, 1, -16), 0x12345678u, 0) == 0x12345670u);        // ANDI
+    assert(alu(I(0x13, 1, 3, 1, 31), 1, 0) == 0x80000000u);                   // SLLI
+    assert(alu(I(0x13, 5, 3, 1, 31), 0x80000000u, 0) == 1);                   // SRLI
     assert(alu(I(0x13, 5, 3, 1, 0x400 | 31), 0x80000000u, 0) == 0xFFFFFFFFu); // SRAI
 
     expect_error(0, I(0x13, 5, 3, 1, 0x200 | 1)); // bad shift funct7
@@ -101,22 +108,28 @@ void test_i_type() {
     expect_error(0, I(0x13, 1, 3, 1, 0x020 | 1)); // shamt[5] set is illegal on RV32
 }
 
-void test_x0() {
+void test_x0()
+{
     reset(0, I(0x13, 0, 0, 0, 5)); // ADDI x0, x0, 5
     assert(cpu_step(&cpu, &mem) == STEP_OK);
     assert(cpu.regs.arr[0] == 0);
 }
 
-void test_loads() {
-    const uint8_t data[4] = { 0x80, 0xFF, 0x34, 0x12 };
-    struct { uint32_t f3, want; } cases[] = {
-        { 0, 0xFFFFFF80u }, // LB
-        { 4, 0x80 },        // LBU
-        { 1, 0xFFFFFF80u }, // LH
-        { 5, 0xFF80 },      // LHU
-        { 2, 0x1234FF80u }, // LW
+void test_loads()
+{
+    const uint8_t data[4] = {0x80, 0xFF, 0x34, 0x12};
+    struct
+    {
+        uint32_t f3, want;
+    } cases[] = {
+        {0, 0xFFFFFF80u}, // LB
+        {4, 0x80},        // LBU
+        {1, 0xFFFFFF80u}, // LH
+        {5, 0xFF80},      // LHU
+        {2, 0x1234FF80u}, // LW
     };
-    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++)
+    {
         reset(0, I(0x03, cases[i].f3, 3, 1, -16));
         memcpy(mem.ram + 128, data, 4);
         cpu.regs.arr[1] = RAM + 144;
@@ -138,9 +151,11 @@ void test_loads() {
     expect_error(0, I(0x03, 3, 3, 1, 0)); // no LD on RV32
 }
 
-void test_stores() {
-    uint32_t want[3] = { 0xDD, 0xCCDD, 0xAABBCCDD };
-    for (uint32_t f3 = 0; f3 < 3; f3++) {
+void test_stores()
+{
+    uint32_t want[3] = {0xDD, 0xCCDD, 0xAABBCCDD};
+    for (uint32_t f3 = 0; f3 < 3; f3++)
+    {
         reset(0, S(f3, 1, 2, -4));
         cpu.regs.arr[1] = RAM + 132;
         cpu.regs.arr[2] = 0xAABBCCDDu;
@@ -155,18 +170,31 @@ void test_stores() {
     assert(cpu_step(&cpu, &mem) == STEP_ERROR);
 }
 
-void test_branches() {
-    struct { uint32_t f3, a, b; int taken; } cases[] = {
-        { 0, 5, 5, 1 }, { 0, 5, 6, 0 },                     // BEQ
-        { 1, 5, 6, 1 }, { 1, 5, 5, 0 },                     // BNE
-        { 4, 0xFFFFFFFFu, 1, 1 }, { 4, 1, 0xFFFFFFFFu, 0 }, // BLT signed
-        { 5, 1, 0xFFFFFFFFu, 1 }, { 5, 3, 3, 1 },           // BGE
-        { 5, 0xFFFFFFFFu, 1, 0 },
-        { 6, 1, 0xFFFFFFFFu, 1 }, { 6, 0xFFFFFFFFu, 1, 0 }, // BLTU unsigned
-        { 7, 0xFFFFFFFFu, 1, 1 }, { 7, 1, 0xFFFFFFFFu, 0 }, // BGEU
+void test_branches()
+{
+    struct
+    {
+        uint32_t f3, a, b;
+        int taken;
+    } cases[] = {
+        {0, 5, 5, 1},
+        {0, 5, 6, 0}, // BEQ
+        {1, 5, 6, 1},
+        {1, 5, 5, 0}, // BNE
+        {4, 0xFFFFFFFFu, 1, 1},
+        {4, 1, 0xFFFFFFFFu, 0}, // BLT signed
+        {5, 1, 0xFFFFFFFFu, 1},
+        {5, 3, 3, 1}, // BGE
+        {5, 0xFFFFFFFFu, 1, 0},
+        {6, 1, 0xFFFFFFFFu, 1},
+        {6, 0xFFFFFFFFu, 1, 0}, // BLTU unsigned
+        {7, 0xFFFFFFFFu, 1, 1},
+        {7, 1, 0xFFFFFFFFu, 0}, // BGEU
     };
-    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++) {
-        for (int imm = -16; imm <= 16; imm += 32) { // backward and forward
+    for (size_t i = 0; i < sizeof cases / sizeof cases[0]; i++)
+    {
+        for (int imm = -16; imm <= 16; imm += 32)
+        { // backward and forward
             reset(64, B(cases[i].f3, 1, 2, imm));
             cpu.regs.arr[1] = cases[i].a;
             cpu.regs.arr[2] = cases[i].b;
@@ -177,7 +205,8 @@ void test_branches() {
     expect_error(0, B(2, 1, 2, 8));
 }
 
-void test_upper_and_jumps() {
+void test_upper_and_jumps()
+{
     reset(16, U(0x37, 3, 0xABCDE000u)); // LUI
     assert(cpu_step(&cpu, &mem) == STEP_OK && cpu.regs.arr[3] == 0xABCDE000u);
 
@@ -194,7 +223,8 @@ void test_upper_and_jumps() {
     assert(cpu.regs.arr[1] == 20 && cpu.pc == 104);
 }
 
-void test_system_and_errors() {
+void test_system_and_errors()
+{
     reset(0, 0x00000073); // ECALL exit
     cpu.regs.abi.a7 = 93;
     assert(cpu_step(&cpu, &mem) == STEP_EXIT);
@@ -208,9 +238,11 @@ void test_system_and_errors() {
 }
 
 // Code lives in ROM, so stores to it fail and the inst_decoded instruction can never go stale
-void test_rom_read_only() {
+void test_rom_read_only()
+{
     uint32_t sw = S(2, 0, 2, 0); // SW x2, 0(x0): overwrite itself
-    for (uint32_t f3 = 0; f3 < 3; f3++) {
+    for (uint32_t f3 = 0; f3 < 3; f3++)
+    {
         reset(0, S(f3, 0, 2, 0)); // SB/SH/SW to address 0
         cpu.regs.arr[2] = 0xFFFFFFFFu;
         assert(cpu_step(&cpu, &mem) == STEP_ERROR);
@@ -224,14 +256,16 @@ void test_rom_read_only() {
 #define HANDLER 0x80u
 
 // reset() with a trap handler installed and MIE on, so trap entry is observable
-static void arm(uint32_t pc, uint32_t word) {
+static void arm(uint32_t pc, uint32_t word)
+{
     reset(pc, word);
     cpu.csr.mtvec = HANDLER;
     cpu.csr.mstatus = 0x8;
 }
 
 // Steps once and expects a trap: handler entered, trap CSRs set, MIE stacked, no register written
-static void step_expect_trap(uint32_t cause, uint32_t tval) {
+static void step_expect_trap(uint32_t cause, uint32_t tval)
+{
     uint32_t pc = cpu.pc;
     register_file_t before = cpu.regs;
     assert(cpu_step(&cpu, &mem) == STEP_OK);
@@ -241,12 +275,14 @@ static void step_expect_trap(uint32_t cause, uint32_t tval) {
     assert(memcmp(&before, &cpu.regs, sizeof before) == 0);
 }
 
-static void run_one(void) {
+static void run_one(void)
+{
     assert(cpu_step(&cpu, &mem) == STEP_OK);
     assert(cpu.pc == 4);
 }
 
-void test_csr_ops() {
+void test_csr_ops()
+{
     reset(0, SYS(1, 3, 1, 0x340)); // CSRRW x3, mscratch, x1
     cpu.csr.mscratch = 5;
     cpu.regs.arr[1] = 7;
@@ -285,7 +321,8 @@ void test_csr_ops() {
     assert(cpu.csr.mscratch == 9 && cpu.regs.arr[0] == 0);
 }
 
-void test_csr_registers() {
+void test_csr_registers()
+{
     // Read-only CSRs can be read when nothing is written
     reset(0, SYS(2, 3, 0, 0xF14)); // CSRRS x3, mhartid, x0
     cpu.regs.arr[3] = 0xDEAD;
@@ -316,7 +353,8 @@ void test_csr_registers() {
     assert(cpu.csr.mtvec == 0x80);
 }
 
-void test_traps() {
+void test_traps()
+{
     arm(0, I(0x03, 2, 3, 1, 0)); // LW from the unmapped gap below RAM
     cpu.regs.arr[1] = RAM - 4;
     cpu.regs.arr[3] = 0xDEAD;
@@ -349,7 +387,8 @@ void test_traps() {
     step_expect_trap(CAUSE_ECALL_M, 0);
 }
 
-void test_fetch_traps() {
+void test_fetch_traps()
+{
     arm(16, J(1, 6)); // JAL to a misaligned target faults on the jump, rd untouched
     step_expect_trap(CAUSE_FETCH_MISALIGNED, 22);
 
@@ -374,7 +413,8 @@ void test_fetch_traps() {
     step_expect_trap(CAUSE_FETCH_FAULT, RAM);
 }
 
-void test_mret() {
+void test_mret()
+{
     reset(0, 0x30200073);
     cpu.csr.mepc = 0x40;
     cpu.csr.mstatus = 0x80; // MPIE = 1
@@ -388,23 +428,25 @@ void test_mret() {
 }
 
 // EBREAK -> handler skips it (mepc += 4) -> MRET back to the next instruction
-void test_trap_round_trip() {
+void test_trap_round_trip()
+{
     arm(0, 0x00100073);
     uint32_t handler[] = {
-        SYS(2, 5, 0, 0x341),  // csrr t0, mepc
-        I(0x13, 0, 5, 5, 4),  // addi t0, t0, 4
-        SYS(1, 0, 5, 0x341),  // csrw mepc, t0
-        0x30200073,           // mret
+        SYS(2, 5, 0, 0x341), // csrr t0, mepc
+        I(0x13, 0, 5, 5, 4), // addi t0, t0, 4
+        SYS(1, 0, 5, 0x341), // csrw mepc, t0
+        0x30200073,          // mret
     };
     memcpy(mem.rom + HANDLER, handler, sizeof handler);
-    for (int i = 0; i < 5; i++) assert(cpu_step(&cpu, &mem) == STEP_OK);
+    for (int i = 0; i < 5; i++)
+        assert(cpu_step(&cpu, &mem) == STEP_OK);
     assert(cpu.pc == 4);
     assert(cpu.csr.mcause == CAUSE_BREAKPOINT);
     assert(cpu.csr.mstatus == 0x88); // MIE back on
 }
 
-
-int main() {
+int main()
+{
     assert(memory_init(&mem));
     test_r_type();
     test_m_ext();

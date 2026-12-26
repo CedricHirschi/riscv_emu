@@ -6,9 +6,10 @@
 
 /**
  * @brief State structure for the EXIT device.
- * 
+ *
  */
-typedef struct {
+typedef struct
+{
     bool exited;   ///< Indicates whether the exit has been triggered
     uint32_t code; ///< Exit code used on exit
 } exit_state_t;
