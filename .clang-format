@@ -1,0 +1,22 @@
+# Reproduces the formatting this code was written with: the VS Code
+# C/C++ extension's default fallback style ("Visual Studio"), i.e. the
+# LLVM base style with the overrides listed at
+# https://code.visualstudio.com/docs/cpp/cpp-ide
+# Run `make format` to apply it; it leaves the current tree unchanged.
+Language: Cpp
+BasedOnStyle: LLVM
+
+# VS Code editor settings as used here: 4 spaces, no tabs.
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+
+BreakBeforeBraces: Allman
+AllowShortIfStatementsOnASingleLine: Never
+IndentCaseLabels: false
+
+# No line-length limit: long lines and manual line breaks are kept.
+ColumnLimit: 0
+
+# Includes stay in their manual groups and order (not alphabetical).
+SortIncludes: false

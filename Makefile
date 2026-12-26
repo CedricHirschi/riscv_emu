@@ -38,9 +38,16 @@ run_program: $(EMU)
 run_tests:
 	@$(MAKE) --no-print-directory -C tests run
 
+CLANG_FORMAT ?= clang-format
+FORMAT_FILES := main.c $(wildcard inc/*.h inc/devices/*.h src/*.c src/devices/*.c \
+                                 tests/*.c program/*.c program/src/*.c program/inc/*.h)
+
+format:
+	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+
 clean:
 	rm -rf $(BUILD)
 
 -include $(OBJS:.o=.d) $(BUILD)/obj/main.d
 
-.PHONY: all lib run_program run_tests clean
+.PHONY: all lib run_program run_tests format clean

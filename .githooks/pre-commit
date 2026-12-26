@@ -1,0 +1,34 @@
+#!/bin/sh
+# Format staged C/H files with clang-format (see .clang-format) and
+# re-stage the result, so the commit only contains formatted code.
+# Run `make format` to format the whole tree.
+# Install in a fresh clone with: git config core.hooksPath .githooks
+
+files=$(git diff --cached --name-only --diff-filter=ACM -- '*.c' '*.h')
+[ -n "$files" ] || exit 0
+
+clang_format=${CLANG_FORMAT:-clang-format}
+if ! command -v "$clang_format" >/dev/null 2>&1; then
+    echo "pre-commit: $clang_format not found in PATH" >&2
+    exit 1
+fi
+
+# If a staged file also has unstaged changes, re-staging the formatted
+# file would sweep those hunks into the commit; bail out instead and
+# let the user review and stage explicitly.
+has_unstaged=0
+for f in $files; do
+    git diff --quiet -- "$f" || has_unstaged=1
+done
+
+if ! printf '%s\n' "$files" | xargs "$clang_format" -i --; then
+    exit 1
+fi
+
+if [ "$has_unstaged" -eq 1 ]; then
+    echo "pre-commit: formatted staged C/H files, but some also have unstaged changes." >&2
+    echo "Review the working tree and re-stage before committing." >&2
+    exit 1
+fi
+
+printf '%s\n' "$files" | xargs git add --
