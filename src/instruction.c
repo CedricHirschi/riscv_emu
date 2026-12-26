@@ -77,21 +77,21 @@ uint32_t inst_get_funct7(uint32_t inst)
     return BITS(inst, 31, 25);
 }
 
-int32_t inst_get_imm(uint32_t w, inst_format_t fmt)
+int32_t inst_get_imm(uint32_t inst, inst_format_t fmt)
 {
     // Shift left then arithmetic right-shift to sign-extend 12-, 13-, and 21-bit immediates
     switch (fmt)
     {
     case OP_I:
-        return (int32_t)(BITS(w, 31, 20) << 20) >> 20;
+        return (int32_t)(BITS(inst, 31, 20) << 20) >> 20;
     case OP_S:
-        return (int32_t)(((BITS(w, 31, 25) << 5) | BITS(w, 11, 7)) << 20) >> 20;
+        return (int32_t)(((BITS(inst, 31, 25) << 5) | BITS(inst, 11, 7)) << 20) >> 20;
     case OP_B:
-        return (int32_t)(((BITS(w, 31, 31) << 12) | (BITS(w, 7, 7) << 11) | (BITS(w, 30, 25) << 5) | (BITS(w, 11, 8) << 1)) << 19) >> 19;
+        return (int32_t)(((BITS(inst, 31, 31) << 12) | (BITS(inst, 7, 7) << 11) | (BITS(inst, 30, 25) << 5) | (BITS(inst, 11, 8) << 1)) << 19) >> 19;
     case OP_U:
-        return (int32_t)(BITS(w, 31, 12) << 12);
+        return (int32_t)(BITS(inst, 31, 12) << 12);
     case OP_J:
-        return (int32_t)(((BITS(w, 31, 31) << 20) | (BITS(w, 19, 12) << 12) | (BITS(w, 20, 20) << 11) | (BITS(w, 30, 21) << 1)) << 11) >> 11;
+        return (int32_t)(((BITS(inst, 31, 31) << 20) | (BITS(inst, 19, 12) << 12) | (BITS(inst, 20, 20) << 11) | (BITS(inst, 30, 21) << 1)) << 11) >> 11;
     default:
         return 0;
     }
@@ -164,6 +164,8 @@ inst_decoded_t inst_decode(uint32_t word)
             else if (d.imm == 0x302)
                 d.op = INS_MRET;
         }
+        break;
+    default:
         break;
     }
     return d;

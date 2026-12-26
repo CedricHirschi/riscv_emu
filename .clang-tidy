@@ -1,0 +1,48 @@
+# Clang-tidy configuration, run by `make lint` over the host sources
+# (main.c, src/, tests/; guest code in program/ needs the RISC-V target).
+# Curated to bug-finding categories; style categories are left to
+# clang-format (.clang-format).
+#
+# Disabled checks, all intentional patterns in this codebase:
+# - insecureAPI.DeprecatedOrUnsafeBufferHandling: Annex K pedantry,
+#   flags ordinary fprintf/memcpy-style calls throughout.
+# - optin.core.EnumCastOutOfRange: memory_location_t is a bitmask;
+#   tests deliberately pass combined flags.
+# - bugprone-branch-clone: inst_get_format's switch mirrors the opcode
+#   map, grouped by instruction format.
+# - bugprone-easily-swappable-parameters: adjacent uint32_t parameters
+#   are the cpu/memory API shape.
+# - bugprone-narrowing-conversions: pervasive deliberate uint32_t
+#   arithmetic in the interpreter core.
+# - cert-err33-c: return values of fprintf/printf on error paths are
+#   deliberately disregarded.
+# - misc-include-cleaner: includes are manually grouped on purpose
+#   (SortIncludes: false in .clang-format).
+# - reserved-identifier (bugprone-reserved-identifier, cert-dcl37-c,
+#   cert-dcl51-cpp): include guards use the __NAME_H__ convention.
+Checks: >
+  clang-analyzer-core.*,
+  clang-analyzer-deadcode.*,
+  clang-analyzer-nullability.*,
+  clang-analyzer-security.*,
+  -clang-analyzer-security.insecureAPI.DeprecatedOrUnsafeBufferHandling,
+  -clang-analyzer-optin.core.EnumCastOutOfRange,
+  clang-analyzer-unix.*,
+  bugprone-*,
+  -bugprone-reserved-identifier,
+  -bugprone-branch-clone,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-narrowing-conversions,
+  cert-*,
+  -cert-dcl37-c,
+  -cert-dcl51-cpp,
+  -cert-err33-c,
+  misc-*,
+  -misc-include-cleaner,
+  readability-inconsistent-declaration-parameter-name,
+  readability-redundant-casting,
+  readability-simplify-boolean-expr,
+  readability-simplify-subscript-expr
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*'
+FormatStyle: file

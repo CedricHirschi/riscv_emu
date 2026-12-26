@@ -140,7 +140,7 @@ bool elf_read(FILE *file, memory_t *mem, uint32_t *entry)
         return false;
     }
 
-    size_t phdr_size = ehdr.phentsize * ehdr.phnum;
+    size_t phdr_size = (size_t)ehdr.phentsize * ehdr.phnum;
 
     fseek(file, ehdr.phoff, SEEK_SET);
     elf_phdr_t *phdr = malloc(phdr_size);

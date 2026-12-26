@@ -8,6 +8,9 @@ export BUILD
 
 CC      := cc
 AR      := gcc-ar # LTO objects need the plugin-aware archiver
+CLANG_FORMAT ?= clang-format
+CLANG_TIDY ?= clang-tidy
+
 CFLAGS  := -O3 -g -Wall -Wextra -Werror -flto -MMD -MP -Iinc -Iinc/devices
 LDFLAGS := -O3 -g -flto
 
@@ -15,6 +18,10 @@ SRCS := $(wildcard src/*.c src/devices/*.c)
 OBJS := $(SRCS:%.c=$(BUILD)/obj/%.o)
 LIB  := $(BUILD)/libriscvemu.a # everything but main(), linked by the tests too
 EMU  := $(BUILD)/main
+
+HOST_C_FILES := main.c $(SRCS) $(wildcard tests/*.c)
+FORMAT_FILES := $(HOST_C_FILES) $(wildcard inc/*.h inc/devices/*.h \
+                                        program/*.c program/src/*.c program/inc/*.h)
 
 all: $(EMU)
 
@@ -38,16 +45,17 @@ run_program: $(EMU)
 run_tests:
 	@$(MAKE) --no-print-directory -C tests run
 
-CLANG_FORMAT ?= clang-format
-FORMAT_FILES := main.c $(wildcard inc/*.h inc/devices/*.h src/*.c src/devices/*.c \
-                                 tests/*.c program/*.c program/src/*.c program/inc/*.h)
-
 format:
 	$(CLANG_FORMAT) -i $(FORMAT_FILES)
+
+lint:
+	$(CLANG_TIDY) $(HOST_C_FILES) -- \
+		-Iinc -Iinc/devices \
+		-DPROGRAM_DIR='"$(BUILD)/program"'
 
 clean:
 	rm -rf $(BUILD)
 
 -include $(OBJS:.o=.d) $(BUILD)/obj/main.d
 
-.PHONY: all lib run_program run_tests format clean
+.PHONY: all lib run_program run_tests format lint clean

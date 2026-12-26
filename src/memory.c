@@ -96,7 +96,7 @@ static memory_device_t *find_device(const memory_t *mem, uint32_t addr, uint32_t
     for (size_t i = 0; i < mem->n_devices; i++)
     {
         memory_device_t *d = &mem->devices[i];
-        if ((uint64_t)(uint32_t)(addr - d->base) + len <= d->size)
+        if ((uint64_t)(addr - d->base) + len <= d->size)
             return d;
     }
     return NULL;
